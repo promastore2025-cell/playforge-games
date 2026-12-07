@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Block Stack</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0714;font-family:system-ui,sans-serif;touch-action:manipulation}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;top:14px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#fff;font:700 13px system-ui;letter-spacing:.16em;pointer-events:none}
+.hud button{pointer-events:auto;border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:999px;width:34px;height:34px}
+.over{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,7,20,.82);color:#fff;text-align:center;padding:24px}
+.over.show{display:grid}
+.over h1{margin:0 0 10px;font-size:24px;letter-spacing:.12em}
+.over p{margin:0 0 18px;font-size:12.5px;opacity:.78;line-height:1.7}
+.over button{border:0;border-radius:999px;padding:14px 30px;background:linear-gradient(120deg,#a855f7,#6366f1);color:#fff;font:700 13px system-ui;letter-spacing:.12em}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud"><span>HEIGHT <span id="s">0</span></span><button id="m">🔊</button></div>
+<div class="over show" id="o"><div><h1 id="t">BLOCK STACK</h1><p id="b">Tap or press Space to drop the moving block.<br>Land it on the tower to keep it wide.</p><button id="r">PLAY</button></div></div>
+<script>
+var c=document.getElementById('c'),x=c.getContext('2d'),W=0,H=0,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);}
+addEventListener('resize',resize);resize();
+var ac=null,muted=false;
+function audio(){if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();ac.master=ac.createGain();ac.master.gain.value=.5;ac.master.connect(ac.destination);}if(ac.state==='suspended')ac.resume();return ac;}
+function beep(f,d,type,vol){var a=audio();if(!a||muted)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.value=f;o.connect(g);g.connect(a.master);var t=a.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol||.18,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.03);}
+document.getElementById('m').onclick=function(e){e.stopPropagation();muted=!muted;this.textContent=muted?'🔇':'🔊';};
+var blocks=[],moving=null,dir=1,speed=3.2,state='menu',offset=0;
+function reset(){blocks=[{x:W/2-70,w:140}];moving={x:0,w:140};dir=1;speed=3.2;offset=0;state='play';document.getElementById('o').classList.remove('show');document.getElementById('s').textContent='0';audio();beep(620,.14,'triangle',.2);}
+function end(){state='over';document.getElementById('t').textContent='MISSED';document.getElementById('b').innerHTML='Your tower was <b>'+(blocks.length-1)+'</b> blocks tall.';document.getElementById('r').textContent='STACK AGAIN';document.getElementById('o').classList.add('show');beep(120,.45,'sawtooth',.24);}
+function drop(){
+ audio();
+ if(state!=='play'){reset();return;}
+ var top=blocks[blocks.length-1];
+ var left=Math.max(moving.x,top.x),right=Math.min(moving.x+moving.w,top.x+top.w);
+ var w=right-left;
+ if(w<=4){end();return;}
+ blocks.push({x:left,w:w});
+ if(blocks.length>7)offset+=34;
+ moving={x:dir>0?0:W-w,w:w};
+ document.getElementById('s').textContent=blocks.length-1;
+ speed=Math.min(9,3.2+blocks.length*0.35);
+ beep(300+blocks.length*24,.12,'square',.18);
+}
+addEventListener('pointerdown',function(e){if(e.target.id!=='m')drop();});
+addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter'){e.preventDefault();drop();}});
+document.getElementById('r').onclick=function(e){e.stopPropagation();reset();};
+function loop(){
+ requestAnimationFrame(loop);
+ if(W<60||H<60)resize();
+ if(state==='play'&&moving){
+  moving.x+=dir*speed;
+  if(moving.x<0){moving.x=0;dir=1;}
+  if(moving.x+moving.w>W){moving.x=W-moving.w;dir=-1;}
+ }
+ x.clearRect(0,0,W,H);
+ var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0714');g.addColorStop(1,'#1a0f33');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ var baseY=H-90;
+ for(var i=0;i<blocks.length;i++){
+  var b=blocks[i],y=baseY-(i*34)+offset;
+  if(y<-60)continue;
+  var hue=250+i*7;
+  x.fillStyle='hsl('+hue+' 85% '+(58+Math.min(i,6)*2)+'%)';
+  x.shadowBlur=16;x.shadowColor='hsla('+hue+',90%,60%,.5)';
+  x.fillRect(b.x,y,b.w,32);
+ }
+ if(moving&&state==='play'){
+  var my=baseY-(blocks.length*34)+offset;
+  x.fillStyle='#f0abfc';x.shadowBlur=20;x.shadowColor='rgba(240,171,252,.6)';
+  x.fillRect(moving.x,my,moving.w,32);
+ }
+}
+blocks=[{x:W/2-70,w:140}];moving={x:0,w:140};
+loop();
+</script></body></html>
