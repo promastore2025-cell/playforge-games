@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Runner</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07060f;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;top:14px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#e9e6ff;font:700 13px system-ui;letter-spacing:.18em;pointer-events:none}
+.hud button{pointer-events:auto;border:0;background:rgba(255,255,255,.09);color:#fff;border-radius:999px;width:34px;height:34px;font-size:14px}
+.over{position:fixed;inset:0;display:none;place-items:center;background:rgba(7,6,15,.82);color:#fff;text-align:center;padding:24px}
+.over.show{display:grid}
+.over h1{margin:0 0 10px;font-size:26px;letter-spacing:.16em}
+.over p{margin:0 0 20px;opacity:.75;font-size:12.5px;line-height:1.7;letter-spacing:.04em}
+.over button{border:0;border-radius:999px;padding:14px 30px;background:linear-gradient(120deg,#7c5cff,#c026d3);color:#fff;font:700 13px system-ui;letter-spacing:.14em}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud"><span>SCORE <span id="s">0</span></span><button id="m">🔊</button></div>
+<div class="over show" id="o"><div><h1 id="t">NEON RUNNER</h1><p id="b">Tap, click or press Space to jump.<br>Clear the pink blocks and keep running.</p><button id="r">PLAY</button></div></div>
+<script>
+var c=document.getElementById('c'),x=c.getContext('2d'),W=0,H=0,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);}
+addEventListener('resize',resize);resize();
+var ac=null,muted=false;
+function audio(){if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();ac.master=ac.createGain();ac.master.gain.value=.5;ac.master.connect(ac.destination);}if(ac.state==='suspended')ac.resume();return ac;}
+function beep(f,d,type,vol){var a=audio();if(!a||muted)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.value=f;o.connect(g);g.connect(a.master);var t=a.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol||.18,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.03);}
+document.getElementById('m').onclick=function(e){e.stopPropagation();muted=!muted;this.textContent=muted?'🔇':'🔊';};
+var p={x:70,y:0,vy:0,w:30,h:30},obs=[],t=0,score=0,speed=6,spawn=70,ground=0,state='menu',jumps=0;
+function reset(){p.y=0;p.vy=0;obs=[];t=0;score=0;speed=6;spawn=70;state='play';document.getElementById('o').classList.remove('show');document.getElementById('s').textContent='0';beep(680,.12,'triangle',.2);}
+function end(){state='over';document.getElementById('t').textContent='GAME OVER';document.getElementById('b').innerHTML='You scored <b>'+score+'</b>.<br>Tap play and beat it.';document.getElementById('r').textContent='PLAY AGAIN';document.getElementById('o').classList.add('show');beep(110,.5,'sawtooth',.25);}
+function act(){audio();if(state==='play'){if(p.y>=-.5){p.vy=-13.2;jumps++;beep(520+jumps*9,.16,'square',.2);}}else reset();}
+addEventListener('pointerdown',function(e){if(e.target.id!=='m')act();});
+addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'){e.preventDefault();act();}});
+document.getElementById('r').onclick=function(e){e.stopPropagation();audio();reset();};
+function loop(){
+ requestAnimationFrame(loop);
+ if(W<60||H<60)resize();
+ ground=H-84;
+ if(state==='play'){
+  p.vy+=0.72;p.y+=p.vy;
+  if(p.y>0){if(p.vy>6)beep(170,.1,'sine',.12);p.y=0;p.vy=0;}
+  t+=1;speed=6+t/1200;spawn--;
+  if(spawn<=0){obs.push({x:W+60,w:22+Math.random()*22,h:30+Math.random()*46});spawn=Math.max(32,84-Math.floor(t/140));}
+  for(var i=0;i<obs.length;i++){var o=obs[i];o.x-=speed;
+   if(o.x<p.x+p.w&&o.x+o.w>p.x&&ground-o.h<ground+p.y){end();break;}}
+  obs=obs.filter(function(o){return o.x>-90;});
+  var ns=Math.floor(t/6);
+  if(ns>score){score=ns;document.getElementById('s').textContent=score;if(score%10===0)beep(920,.12,'triangle',.16);}
+ }
+ x.clearRect(0,0,W,H);
+ var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b0a1f');g.addColorStop(.65,'#181040');g.addColorStop(1,'#2a1055');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='rgba(160,140,255,.10)';
+ for(var k=1;k<9;k++)x.fillRect(0,ground-k*40,W,1);
+ x.fillStyle='#241b47';x.fillRect(0,ground,W,H-ground);
+ x.fillStyle='rgba(124,92,255,.45)';x.fillRect(0,ground,W,2);
+ x.save();x.shadowBlur=22;x.shadowColor='#9b8bff';x.fillStyle='#b6a9ff';x.fillRect(p.x,ground+p.y-p.h,p.w,p.h);x.restore();
+ for(var j=0;j<obs.length;j++){var q=obs[j];x.save();x.shadowBlur=18;x.shadowColor='#f472b6';x.fillStyle='#f472b6';x.fillRect(q.x,ground-q.h,q.w,q.h);x.restore();}
+}
+loop();
+</script></body></html>
