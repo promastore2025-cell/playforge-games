@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body { margin: 0; background: #050505; color: #fff; font-family: 'Courier New', monospace; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 100vh; }
+canvas { display: block; touch-action: none; box-shadow: 0 0 20px rgba(0,255,255,0.2); }
+#ui { position: absolute; text-align: center; width: 100%; pointer-events: none; }
+button { pointer-events: auto; padding: 15px 30px; font-size: 20px; background: #0af; border: none; color: #fff; cursor: pointer; border-radius: 4px; border: 2px solid #fff; }
+button:hover { background: #fff; color: #0af; }
+.hidden { display: none; }
+h1 { margin: 0 0 10px 0; text-shadow: 0 0 10px #0af; }
+</style>
+</head>
+<body>
+<div id="ui">
+    <div id="start-screen">
+        <h1>NEON DASH</h1>
+        <p>Avoid trucks! Lane move: Left/Right or Tap</p>
+        <button onclick="startGame()">PLAY</button>
+    </div>
+    <div id="game-over" class="hidden">
+        <h1 id="msg">CRASHED!</h1>
+        <p id="final-score"></p>
+        <button onclick="startGame()">RESTART</button>
+    </div>
+    <div id="mute-btn" style="position:fixed; top:10px; right:10px; pointer-events:auto; cursor:pointer;" onclick="toggleMute()">🔊</div>
+</div>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d'), BASE = "https://cdn.jsdelivr.net/gh/proma195/play-craft-proma-assets@main";
+let state, score, speed, frame, obs, particles = [], running = false, muted = false;
+let bgMusic;
+
+function init() {
+    c.width = 360; c.height = 640;
+    state = { lane: 1 }; score = 0; speed = 6; obs = []; particles = []; frame = 0;
+}
+
+function toggleMute() {
+    muted = !muted;
+    if (bgMusic) bgMusic.muted = muted;
+    document.getElementById('mute-btn').innerText = muted ? '🔇' : '🔊';
+}
+
+function playSfx(name) {
+    if (muted) return;
+    try { new Audio(BASE + "/sfx/" + name + ".mp3").play(); } catch(e) {}
+}
+
+function startGame() {
+    if (!bgMusic) {
+        bgMusic = new Audio(BASE + "/music/music-racing-fast.mp3");
+        bgMusic.loop = true;
+        bgMusic.volume = 0.3;
+    }
+    if (!muted) bgMusic.play().catch(()=>{});
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-over').classList.add('hidden');
+    init(); running = true;
+    requestAnimationFrame(loop);
+}
+
+function addExplosion(x, y) {
+    for(let i=0; i<15; i++) particles.push({x, y, vx: (Math.random()-0.5)*10, vy: (Math.random()-0.5)*10, life: 20, color: '#f0a'});
+}
+
+function loop() {
+    if(!running) return;
+    ctx.fillStyle = 'rgba(5, 5, 5, 0.3)'; ctx.fillRect(0, 0, c.width, c.height);
+    
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+    for(let i=1; i<3; i++) { ctx.beginPath(); ctx.moveTo(i*120, 0); ctx.lineTo(i*120, 640); ctx.stroke(); }
+    
+    frame++;
+    if(frame % Math.max(10, Math.floor(60 - speed*2)) === 0) {
+        obs.push({ l: Math.floor(Math.random()*3), y: -100 });
+    }
+    
+    speed += 0.001;
+    obs.forEach((o, i) => {
+        o.y += speed;
+        ctx.fillStyle = '#f0a';
+        ctx.shadowBlur = 10; ctx.shadowColor = '#f0a';
+        ctx.fillRect(o.l*120 + 20, o.y, 80, 50);
+        ctx.shadowBlur = 0;
+        if(o.y > 640) { obs.splice(i, 1); score += 10; playSfx('pop'); }
+        if(o.y > 500 && o.y < 560 && o.l === state.lane) gameOver(o.l*120+60, 530);
+    });
+    
+    particles.forEach((p, i) => {
+        p.x += p.vx; p.y += p.vy; p.life--;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 4, 4);
+        if(p.life <= 0) particles.splice(i, 1);
+    });
+    
+    ctx.fillStyle = '#0af';
+    ctx.shadowBlur = 15; ctx.shadowColor = '#0af';
+    ctx.fillRect(state.lane*120 + 30, 540, 60, 60);
+    ctx.shadowBlur = 0;
+    
+    ctx.fillStyle = '#fff';
+    ctx.font = '20px monospace';
+    ctx.fillText("Score: " + Math.floor(score), 20, 40);
+    requestAnimationFrame(loop);
+}
+
+function gameOver(x, y) {
+    running = false;
+    addExplosion(x, y);
+    document.getElementById('game-over').classList.remove('hidden');
+    document.getElementById('final-score').innerText = "Score: " + Math.floor(score);
+    playSfx('car-crash');
+}
+
+window.addEventListener('keydown', e => {
+    if(e.key === 'ArrowLeft') state.lane = Math.max(0, state.lane - 1);
+    if(e.key === 'ArrowRight') state.lane = Math.min(2, state.lane + 1);
+});
+c.addEventListener('pointerdown', e => {
+    const rect = c.getBoundingClientRect();
+    state.lane = (e.clientX - rect.left) < c.width/2 ? Math.max(0, state.lane - 1) : Math.min(2, state.lane + 1);
+});
+init();
+</script>
+</body>
+</html>
