@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Redline: Mayor's Alibi</title>
+<style>
+:root{--ink:#382a34;--red:#e84c43;--cream:#fff3d9;--gold:#ffc857;--teal:#42b9ad}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;background:#8dd5e2;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ui{position:absolute;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+button{pointer-events:auto;border:3px solid #a93532;border-radius:19px;background:linear-gradient(#ff7966 0%,#ef5148 55%,#d63d3b 100%);box-shadow:0 6px 0 #a93532,0 9px 14px #523b3440,inset 0 3px 0 #ffffff66;color:white;font-weight:900;font-size:15px;letter-spacing:.2px;text-shadow:0 2px 0 #a93532;padding:12px 18px;min-height:56px;cursor:pointer;touch-action:none}
+button:active,button.on{transform:translateY(4px);box-shadow:0 2px 0 #a93532,inset 0 3px 0 #ffffff66}
+button.gold{background:linear-gradient(#ffe080,#ffc447 55%,#eda72e);border-color:#b77a24;box-shadow:0 6px 0 #b77a24,0 9px 14px #523b3440,inset 0 3px 0 #fff9}
+button.gold:active{box-shadow:0 2px 0 #b77a24}
+button.teal{background:linear-gradient(#70d9cb,#39b9a9 55%,#27978c);border-color:#197c75;box-shadow:0 6px 0 #197c75,0 9px 14px #523b3440,inset 0 3px 0 #ffffff66}
+#top{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.badge{background:linear-gradient(#fff9e9,#ffe9bf);border:3px solid #9d6844;border-radius:16px;box-shadow:0 4px 0 #9d6844;padding:7px 11px;font-weight:900;font-size:13px;min-width:95px}
+#topRight{display:flex;gap:7px;pointer-events:auto}
+#topRight button{min-height:42px;height:42px;padding:5px 11px;border-radius:14px;font-size:13px}
+#bottomControls{position:absolute;inset:auto 0 calc(env(safe-area-inset-bottom) + 12px);height:112px;pointer-events:none}
+#steer{position:absolute;left:18px;bottom:0;width:106px;height:106px;border-radius:50%;border:4px solid #9d6844;background:linear-gradient(#fff3d9,#e9c995);box-shadow:0 6px 0 #9d6844;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #a93532;background:linear-gradient(#ff8270,#e84c43);box-shadow:inset 0 3px 0 #ffffff70}
+#boost{position:absolute;right:18px;bottom:8px;width:98px;height:76px;border-radius:24px;font-size:16px}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:auto;background:linear-gradient(#26384d33,#26384d66)}
+.panel{width:min(430px,100%);max-height:88%;overflow:auto;background:linear-gradient(145deg,#fff6df,#f8dfb5);border:5px solid #9d6844;border-radius:26px;box-shadow:0 10px 0 #754d38,0 20px 40px #23334555;padding:21px 19px;text-align:center;animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.82);opacity:.3}to{transform:scale(1);opacity:1}}
+h1{font-size:clamp(27px,8vw,43px);line-height:.97;margin:3px 0 10px;color:#cf4039;text-shadow:0 3px 0 #ffd079}
+h2{font-size:25px;margin:2px 0 8px;color:#cf4039}
+p{font-weight:700;line-height:1.42;margin:9px 0}
+.small{font-size:13px;opacity:.82}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.actions button{flex:1 1 120px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:13px 0}
+.level{min-height:58px;padding:5px;border-radius:15px;font-size:12px}
+.level.lock{filter:grayscale(.75);opacity:.65}
+#toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);background:#fff3d9;border:3px solid #9d6844;border-radius:16px;padding:9px 14px;font-weight:900;box-shadow:0 4px 0 #9d6844;opacity:0;transition:.18s;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#8dd5e2;z-index:5}
+.loadbox{width:min(300px,80vw);padding:20px;border:4px solid #9d6844;border-radius:20px;background:#fff3d9;text-align:center;font-weight:900;box-shadow:0 6px 0 #9d6844}
+#track{height:14px;margin-top:12px;background:#e8c89b;border-radius:10px;overflow:hidden;border:2px solid #9d6844}
+#bar{height:100%;width:4%;background:linear-gradient(90deg,#f45149,#ffc857);transition:width .2s}
+.hide{display:none!important}
+@media(orientation:landscape){#bottomControls{height:100px}#steer{width:92px;height:92px}#boost{width:94px;height:68px}.panel{max-height:92%;padding:15px}}
+</style>
+</head>
+<body>
+<!--
+GOAL: Uncover the mayor's road-trip conspiracy
+WIN/LOSE: Finish all twelve routes; crashes cost evidence
+PROGRESS shown: Route, clues, combo, stars and unlocked roads
+STRUCTURE: Three worlds, tutorial routes, hazards, final chase boss
+Chosen axes: steer · uncover the truth · timer pressure · city roads · 3D chase · low-poly 3D · greed item · chunky glossy plastic · sunset warm
+UI Design Brief: Need route, evidence, timer, damage and drift cues; dashboard HUD; glossy plastic, sunset warm palette, system font; home, levels, play, pause, results, ending, settings.
+-->
+<div id="load"><div class="loadbox">TUNING THE GETAWAY CAR…<div id="track"><div id="bar"></div></div><div id="loadTxt" class="small">Loading road kit</div></div></div>
+<canvas id="game"></canvas>
+<div id="ui">
+ <div id="top" class="hide">
+  <div class="badge" id="routeBadge">ROUTE 1/12</div>
+  <div class="badge" id="dashBadge">CLUES 0 · ♥♥♥</div>
+  <div id="topRight"><button id="muteBtn" class="teal">♫ ON</button><button id="pauseBtn">Ⅱ</button></div>
+ </div>
+ <div id="toast"></div>
+ <div id="bottomControls" class="hide">
+  <div id="steer"><div id="knob"></div></div>
+  <button id="boost" class="gold">⚡ DRIFT</button>
+ </div>
+ <div id="overlay"><div class="panel"><h1>REDLINE</h1><h2>Mayor's Alibi</h2><p>A nimble red-road detective follows a trail of suspicious clues. Steer clean, grab evidence, and expose the mayor before the clock runs out.</p><p class="small">STEER: wheel / A-D · DRIFT: hold button / Space<br>Find clues. Avoid roadblocks. Bank your combo!</p><div class="actions"><button id="playBtn" class="gold">▶ PLAY</button><button id="levelsBtn" class="teal">🗺 ROUTES</button></div><p id="bestText" class="small"></p></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script>
+const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const Store={g(k,d){try{const v=localStorage.getItem('G_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem('G_'+k,JSON.stringify(v))}catch(e){}}};
+const Snd={el:{},muted:Store.g('mute',false),vol:.85,mus:null,
+ load(m){for(const k in m)this.el[k]=[].concat(m[k]).map(u=>{const a=new Audio();a.preload='auto';a.src=u;return a})},
+ play(k,o={}){if(this.muted||!this.el[k])return;const a=pick(this.el[k]).cloneNode();a.volume=clamp((o.vol||1)*this.vol,0,1);try{a.playbackRate=o.rate||1;a.preservesPitch=false}catch(e){}a.play().catch(()=>{})},
+ music(u,v=.28){if(this.mus)this.mus.pause();const a=this.mus=new Audio(u);a.loop=true;a.volume=v;a.muted=this.muted;a.play().catch(()=>{})},
+ mute(m){this.muted=m;Store.s('mute',m);if(this.mus){this.mus.muted=m;if(m)this.mus.pause();else if(gameStarted)this.mus.play().catch(()=>{})}}};
+addEventListener('pointerdown',()=>{if(Snd.mus&&Snd.mus.paused&&!Snd.muted&&gameStarted)Snd.mus.play().catch(()=>{})});
+const Pad={t:{},d:{},h:{},x:0,y:0,sx:0,sy:0,so:0,keys:{},K:{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],jump:['Space','ArrowUp','KeyW'],act:['KeyE','KeyZ','Enter'],act2:['KeyQ','KeyX','ShiftLeft']},
+ bind(el,k){const on=v=>{this.t[k]=v;el.classList.toggle('on',!!v)};el.style.touchAction='none';el.addEventListener('pointerdown',e=>{on(1);try{el.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,()=>on(0)));return el},
+ stick(el,kn){let id=null;const up=e=>{const r=el.getBoundingClientRect(),R=r.width/2,dx=e.clientX-r.left-R,dy=e.clientY-r.top-R,m=Math.hypot(dx,dy)||1,c=Math.min(1,m/R);this.sx=dx/m*c;this.sy=dy/m*c;if(kn)kn.style.transform='translate(calc(-50% + '+this.sx*R*.6+'px),calc(-50% + '+this.sy*R*.6+'px))'};
+  el.style.touchAction='none';el.addEventListener('pointerdown',e=>{id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}up(e);e.preventDefault()});el.addEventListener('pointermove',e=>{if(e.pointerId===id)up(e)});
+  const end=()=>{id=null;this.sx=this.sy=0;if(kn)kn.style.transform='translate(-50%,-50%)'};['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,end));this.so=1;return el},
+ poll(){const S=this.so?{left:this.sx<-.22,right:this.sx>.22,up:this.sy<-.35,down:this.sy>.35}:{};for(const k in this.K){let d=!!this.t[k]||!!S[k];for(const c of this.K[k])if(this.keys[c])d=true;if(d&&!this.d[k])this.h[k]=1;this.d[k]=d}
+  this.x=clamp((this.d.right?1:0)-(this.d.left?1:0)+(this.so?this.sx:0),-1,1);this.y=clamp((this.d.down?1:0)-(this.d.up?1:0)+(this.so?this.sy:0),-1,1)}};
+addEventListener('keydown',e=>{Pad.keys[e.code]=1;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>{Pad.keys[e.code]=0});
+const MC={};async function loadModel(url,o={}){try{const g=MC[url]||(MC[url]=await new Promise((ok,no)=>new THREE.GLTFLoader().load(url,ok,undefined,no)));const src=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(g.scene):g.scene.clone(true),root=new THREE.Group();root.add(src);src.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;n.frustumCulled=false}});
+ let b=new THREE.Box3().setFromObject(src),s=new THREE.Vector3();b.getSize(s);src.scale.multiplyScalar((o.height||1)/((o.fit==='max'?Math.max(s.x,s.y,s.z):s.y)||1));b=new THREE.Box3().setFromObject(src);src.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(o.rotY)src.rotation.y=o.rotY;const size=new THREE.Vector3();b.getSize(size);
+ const mx=g.animations.length?new THREE.AnimationMixer(src):null,A={};g.animations.forEach(c=>A[c.name]=mx.clipAction(c));const N=Object.keys(A);
+ return{root,mx,clips:N,size,cur:null,play(n,p={}){const k=String(n).toLowerCase(),a=A[N.find(x=>x.toLowerCase()===k)||N.find(x=>x.toLowerCase().includes(k))]||(p.any?A[N[0]]:null);if(!a||this.cur===a)return a;a.reset();a.setLoop(p.once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!p.once;if(this.cur)a.crossFadeFrom(this.cur,.2,false);a.play();this.cur=a;return a}}}catch(e){console.warn('model failed',url);return null}}
+const AS='https://cdn.jsdelivr.net/gh/proma195/play-craft-proma-assets@main/';
+const urls={
+ character:AS+'models/character.glb',platform:AS+'models/platform-medium.glb',coin:AS+'models/coin.glb',
+ sfx:{click:AS+'sfx/click.mp3',jump:AS+'sfx/jump.mp3','coin-pickup':AS+'sfx/coin-pickup.mp3',ding:AS+'sfx/ding.mp3','hit-punch':AS+'sfx/hit-punch.mp3',hurt:AS+'sfx/hurt.mp3',explosion:AS+'sfx/explosion.mp3',powerup:AS+'sfx/powerup.mp3','level-up':AS+'sfx/level-up.mp3',checkpoint:AS+'sfx/checkpoint.mp3','win-fanfare':AS+'sfx/win-fanfare.mp3',lose:AS+'sfx/lose.mp3','game-over':AS+'sfx/game-over.mp3',whoosh:AS+'sfx/whoosh.mp3'},
+ music:AS+'music/music-happy-platformer.mp3',grass:AS+'textures/grass.jpg',sky:AS+'textures/sky-equirect.jpg',spark:AS+'sprites/spark.png'
+};
+Snd.load(urls.sfx);
+const canvas=$('#game'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8dd5e2);scene.fog=new THREE.Fog(0x9bd9df,30,88);
+const camera=new THREE.PerspectiveCamera(55,1,.1,120);camera.position.set(0,5.2,10);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899cc,.9));const sun=new THREE.DirectionalLight(0xfff1d4,1.1);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+let models={hero:null,platform:null,coin:null},tex={grass:null,sky:null,spark:null};
+const updateLoad=(n,t)=>{$('#bar').style.width=Math.round(n/t*100)+'%';$('#loadTxt').textContent='Loading road kit · '+n+'/'+t};
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=h>w?57:52;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+function mat(c,rough=.8){return new THREE.MeshStandardMaterial({color:c,roughness:rough})}
+const roadMat=mat(0x50545a),lineMat=mat(0xffedbd),grassMat=mat(0x75ba73),redMat=mat(0xe64038),blackMat=mat(0x292e35),goldMat=mat(0xffc857);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(12,150),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,-.09,-48);road.receiveShadow=true;scene.add(road);
+const shoulderMat=mat(0xd8a45f);
+for(let side of [-1,1]){const sh=new THREE.Mesh(new THREE.PlaneGeometry(12,150),grassMat);sh.rotation.x=-Math.PI/2;sh.position.set(side*9,-.13,-48);scene.add(sh);const edge=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,150),shoulderMat);edge.position.set(side*6,-.01,-48);scene.add(edge)}
+const laneMarks=[];
+for(let z=-112;z<10;z+=8){for(let x of [-2,2]){let m=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,3.2),lineMat);m.position.set(x,-.025,z);scene.add(m);laneMarks.push(m)}}
+const scenery=[];
+function addTree(x,z,scale=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,1.5,7),mat(0x956044));trunk.position.y=.75;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.78,8,6),mat(pick([0x438b58,0x62a760,0xd68452])));crown.position.y=1.8;g.add(crown);g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);scenery.push(g)}
+for(let z=-110;z<7;z+=11){addTree(-8.5-rnd(0,2),z,rnd(.8,1.35));addTree(8.5+rnd(0,2),z-rnd(0,4),rnd(.8,1.35))}
+function boxCar(color=0xf0b43e){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,2.3),mat(color));body.position.y=.55;body.castShadow=true;g.add(body);const top=new THREE.Mesh(new THREE.BoxGeometry(1.08,.48,1.05),mat(0xb9e7e6));top.position.set(0,1.02,-.1);g.add(top);for(const x of [-.83,.83])for(const z of [-.72,.72]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.16,12),blackMat);w.rotation.z=Math.PI/2;w.position.set(x,.3,z);g.add(w)}return g}
+const heroRoot=new THREE.Group();scene.add(heroRoot);let carBody=null,heroAnim=null;
+const platformGroup=new THREE.Group();scene.add(platformGroup);
+let tokenTemplate=null,platformTemplate=null;
+const objects=[],particles=[],floats=[];
+let sparkTex=new THREE.Texture();
+function burst(pos,color=0xffc857,count=14){for(let i=0;i<count;i++){let m=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color,transparent:true,opacity:.9,depthWrite:false}));m.position.copy(pos);m.scale.setScalar(rnd(.12,.3));scene.add(m);particles.push({m,v:new THREE.Vector3(rnd(-3,3),rnd(1,5),rnd(-3,3)),t:rnd(.35,.75),max:.75})}}
+function floatText(text,pos,color='#fff3c4'){floats.push({text,pos:pos.clone(),t:1,color})}
+function makeCoin(){if(tokenTemplate){let o=tokenTemplate.root.clone(true);o.scale.setScalar(.55);return o}let g=new THREE.Mesh(new THREE.TorusGeometry(.38,.13,8,18),goldMat);g.rotation.y=Math.PI/2;return g}
+function fallbackHero(){let g=new THREE.Group();const person=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.75,4,8),redMat);person.position.y=.8;person.castShadow=true;g.add(person);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),mat(0xffd1a2));head.position.y=1.45;g.add(head);return g}
+let state='home',level=1,clues=0,lives=3,score=0,combo=0,best=Store.g('best',0),timer=0,elapsed=0,spawnClock=0,roadSpeed=18,boosting=false,shake=0,hitFlash=0,invuln=0,driftCharge=0,routeClues=0,bossHP=0,bossMode=false,gameStarted=false;
+const levelStars=Store.g('stars',Array(12).fill(0));let unlocked=clamp(Store.g('unlocked',1),1,12);
+const routeNames=['Paper Trail','Wet Paint','Wrong Turn','Cone Zone','Quiet Block','Night Shift','Tunnel Vision','Bridge Toll','Red Herring','Press Chase','Evidence Run','Mayor’s Last Lap'];
+function setHome(){state='home';$('#overlay').classList.remove('hide');$('#top').classList.add('hide');$('#bottomControls').classList.add('hide');$('#overlay').innerHTML='<div class="panel"><h1>REDLINE</h1><h2>Mayor\\'s Alibi</h2><p>A nimble red-road detective follows a trail of suspicious clues. Steer clean, grab evidence, and expose the mayor before the clock runs out.</p><p class="small">STEER: wheel / A-D · DRIFT: hold button / Space<br>Find clues. Avoid roadblocks. Bank your combo!</p><div class="actions"><button id="playBtn" class="gold">▶ PLAY</button><button id="levelsBtn" class="teal">🗺 ROUTES</button></div><p class="small">BEST EVIDENCE: '+best+'</p></div>';$('#playBtn').onclick=()=>{Snd.play('click');gameStarted=true;Snd.music(urls.music,.35);startLevel(unlocked)};$('#levelsBtn').onclick=()=>{Snd.play('click');showLevels()}}
+function showLevels(){state='select';$('#overlay').classList.remove('hide');$('#top').classList.add('hide');$('#bottomControls').classList.add('hide');let html='<div class="panel"><h2>ROUTE MAP</h2><p class="small">Three city districts. Every clue reveals another lie.</p><div class="grid">';for(let i=1;i<=12;i++){const locked=i>unlocked;html+='<button class="level '+(locked?'lock':'')+'" data-l="'+i+'" '+(locked?'disabled':'')+'>'+String(i).padStart(2,'0')+'<br>'+('⭐'.repeat(levelStars[i-1]||0)||'—')+'</button>'}html+='</div><div class="actions"><button id="backHome" class="teal">← HOME</button></div></div>';$('#overlay').innerHTML=html;document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{if(+b.dataset.l<=unlocked){Snd.play('click');gameStarted=true;if(!Snd.mus)Snd.music(urls.music,.35);startLevel(+b.dataset.l)}});$('#backHome').onclick=()=>{Snd.play('click');setHome()}}
+function hud(){ $('#top').classList.remove('hide');$('#bottomControls').classList.remove('hide');$('#routeBadge').textContent='ROUTE '+level+'/12 · '+routeNames[level-1];updateHud()}
+function updateHud(){let hearts='♥'.repeat(Math.max(0,lives))+'♡'.repeat(3-Math.max(0,lives));$('#dashBadge').textContent='CLUES '+clues+' · '+hearts+' · '+(level<=3?'∞':Math.ceil(Math.max(0,timer)))+'s';$('#muteBtn').textContent=Snd.muted?'♫ OFF':'♫ ON'}
+function clearObjects(){for(const o of objects){if(o.mesh&&o.mesh.parent)o.mesh.parent.remove(o.mesh)}objects.length=0;for(const p of particles)scene.remove(p.m);particles.length=0;floats.length=0}
+function startLevel(n){level=clamp(n,1,12);state='play';$('#overlay').classList.add('hide');hud();clearObjects();clues=0;lives=3;score=0;combo=0;timer=level<=3?62:Math.max(43,64-level*1.5);elapsed=0;spawnClock=1;roadSpeed=17+level*1.2;bossMode=level===12;bossHP=bossMode?5:0;routeClues=level<=3?3:4+Math.floor(level/3);invuln=1.2;driftCharge=0;heroRoot.position.set(0,0,2);camera.position.set(0,5.1,10);shake=0;hitFlash=0;gameStarted=true;Snd.play('level-up');if(!Snd.mus)Snd.music(urls.music,.35);showToast(bossMode?'FINAL CHASE!':'TRACE THE CLUES');}
+function showToast(txt){const t=$('#toast');t.textContent=txt;t.classList.add('show');clearTimeout(showToast.tm);showToast.tm=setTimeout(()=>t.classList.remove('show'),1150)}
+function spawn(kind){const lane=pick([-4,-2,0,2,4]),z=-62-rnd(0,16);let mesh;
+ if(kind==='clue'){mesh=makeCoin();mesh.position.set(lane,.9,z);mesh.rotation.y=Math.PI/2;objects.push({kind,mesh,x:lane,z,hit:false})}
+ else if(kind==='checkpoint'){mesh=new THREE.Group();const hoop=new THREE.Mesh(new THREE.TorusGeometry(1.1,.13,8,20),mat(0x44c6b4));hoop.position.y=1.35;mesh.add(hoop);mesh.position.set(lane,0,z);objects.push({kind,mesh,x:lane,z,hit:false})}
+ else if(kind==='boss'){mesh=boxCar(0x414b5a);mesh.scale.set(1.35,1.25,1.35);mesh.position.set(lane,0,z);objects.push({kind,mesh,x:lane,z,hit:false,hp:5})}
+ else {mesh=boxCar(pick([0xf2b83f,0x4eb7ac,0x9b72ba]));mesh.position.set(lane,0,z);objects.push({kind:'hazard',mesh,x:lane,z,hit:false})}
+ scene.add(mesh);
+}
+function finish(win,reason=''){if(state!=='play')return;state='result';$('#top').classList.add('hide');$('#bottomControls').classList.add('hide');let stars=win?(score>=routeClues*250&&lives===3?3:score>=routeClues*150?2:1):0;if(win){levelStars[level-1]=Math.max(levelStars[level-1],stars);Store.s('stars',levelStars);unlocked=Math.max(unlocked,Math.min(12,level+1));Store.s('unlocked',unlocked);best=Math.max(best,score);Store.s('best',best);Snd.play('win-fanfare');Snd.play('level-up')}else{Snd.play('lose');Snd.play('game-over')}
+ const ending=win&&level===12;let title=ending?'THE MAYOR’S ALIBI':'ROUTE '+(win?'CLEARED':'BUSTED');let body=ending?'You caught the mayor red-handed with a trunk full of fake pothole invoices. The city gets its roads back—and your detective gets a very official parade.':win?'Evidence secured. The mayor’s story is getting bumpier than this road.':'The trail went cold. Your mechanic says the mayor’s potholes are “structurally suspicious.”';let btn=ending?'PLAY AGAIN':win?'NEXT ROUTE':'RETRY';$('#overlay').classList.remove('hide');$('#overlay').innerHTML='<div class="panel"><h2>'+title+'</h2><p>'+body+'</p><p style="font-size:29px;color:#d8871c">'+(win?'★'.repeat(stars)+'☆'.repeat(3-stars):'—')+'</p><p class="small">FINAL EVIDENCE SCORE '+score+' · BEST '+best+(reason?'<br>'+reason:'')+'</p><div class="actions"><button id="nextBtn" class="gold">'+btn+'</button><button id="mapBtn" class="teal">🗺 ROUTES</button><button id="homeBtn">⌂ HOME</button></div></div>';$('#nextBtn').onclick=()=>{Snd.play('click');if(ending){unlocked=1;Store.s('unlocked',1);setHome()}else startLevel(win?Math.min(12,level+1):level)};$('#mapBtn').onclick=()=>{Snd.play('click');showLevels()};$('#homeBtn').onclick=()=>{Snd.play('click');setHome()};if(ending){Snd.play('checkpoint');showToast('CITY HALL: VERY SWEATY')}}
+function pauseGame(){if(state!=='play')return;state='pause';$('#overlay').classList.remove('hide');$('#overlay').innerHTML='<div class="panel"><h2>PIT STOP</h2><p>Take a breath. The conspiracy can wait one second.</p><div class="actions"><button id="resumeBtn" class="gold">▶ RESUME</button><button id="retryBtn">↻ RESTART</button><button id="pauseMap" class="teal">🗺 ROUTES</button></div></div>';$('#resumeBtn').onclick=()=>{Snd.play('click');state='play';$('#overlay').classList.add('hide')};$('#retryBtn').onclick=()=>{Snd.play('click');startLevel(level)};$('#pauseMap').onclick=()=>{Snd.play('click');showLevels()}}
+$('#pauseBtn').onclick=()=>{Snd.play('click');pauseGame()};$('#muteBtn').onclick=()=>{Snd.mute(!Snd.muted);updateHud();Snd.play('click')};
+Pad.stick($('#steer'),$('#knob'));Pad.bind($('#boost'),'act');
+function bump(){if(level<=3||invuln>0)return;lives--;combo=0;invuln=1.35;shake=.5;hitFlash=.28;Snd.play('hurt');Snd.play('hit-punch');burst(heroRoot.position.clone().add(new THREE.Vector3(0,.7,0)),0xff5a43,20);if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}showToast('BONK! EVIDENCE SCATTERED');if(lives<=0){Snd.play('explosion');finish(false,'Three strikes. Even the mayor’s driver has a limit.')}updateHud()}
+function collect(o){if(o.hit)return;o.hit=true;clues++;combo++;score+=100+Math.min(combo,8)*20;burst(o.mesh.position.clone(),o.kind==='checkpoint'?0x48d5bf:0xffca54,17);floatText('+'+(100+Math.min(combo,8)*20),o.mesh.position.clone());Snd.play(o.kind==='checkpoint'?'checkpoint':'coin-pickup');if(combo>=3){Snd.play('powerup');showToast('DRIFT COMBO x'+combo+'!')}else Snd.play('ding');if(bossMode&&o.kind==='clue'){bossHP=Math.max(0,bossHP-1);if(bossHP===0){showToast('MAYOR EXPOSED!');Snd.play('explosion')}}updateHud();if(clues>=routeClues||bossMode&&bossHP<=0){if(bossMode){finish(true)}else{Snd.play('checkpoint');finish(true)}}}
+function worldStep(dt){
+ elapsed+=dt;if(invuln>0)invuln-=dt;if(hitFlash>0)hitFlash-=dt;
+ const steer=Pad.x;boosting=Pad.d.act||Pad.keys.Space||Pad.keys.ShiftLeft;
+ const target=steer*4.2;heroRoot.position.x=lerp(heroRoot.position.x,target,1-Math.exp(-dt*5.5));heroRoot.position.x=clamp(heroRoot.position.x,-4.8,4.8);
+ const speed=roadSpeed*(boosting?1.35:1);driftCharge=boosting&&Math.abs(steer)>.35?driftCharge+dt:Math.max(0,driftCharge-dt*1.8);
+ if(boosting&&!Pad.d.act&&Pad.h.act)Snd.play('whoosh');
+ if(heroAnim&&heroAnim.mx){heroAnim.mx.update(dt);heroAnim.play(Math.abs(steer)>.22?'walk':'idle',{any:true})}
+ if(carBody){carBody.rotation.z=lerp(carBody.rotation.z,-steer*.14,dt*5);carBody.position.y=Math.sin(elapsed*8)*.025}
+ for(const m of laneMarks){m.position.z+=speed*dt;if(m.position.z>9)m.position.z-=120}
+ for(const s of scenery){s.position.z+=speed*dt;if(s.position.z>10)s.position.z-=120}
+ spawnClock-=dt;if(spawnClock<=0){let r=Math.random();if(bossMode&&elapsed>3&&!objects.some(o=>o.kind==='boss'))spawn('boss');else spawn(r<.53?'clue':r<.62?'checkpoint':'hazard');spawnClock=Math.max(.63,1.3-level*.035)}
+ for(let i=objects.length-1;i>=0;i--){let o=objects[i];o.z+=speed*dt;if(o.mesh.position){o.mesh.position.z=o.z;if(o.kind==='clue')o.mesh.rotation.z+=dt*2.8;if(o.kind==='boss')o.mesh.position.x+=Math.sin(elapsed*1.4)*dt*1.5}
+  if(!o.hit&&o.z>0&&o.z<4&&Math.abs(heroRoot.position.x-o.x)<1.15){if(o.kind==='clue'||o.kind==='checkpoint')collect(o);else if(o.kind==='boss'){if(boosting&&driftCharge>.22){o.hit=true;bossHP=Math.max(0,bossHP-1);score+=180;Snd.play('hit-punch');Snd.play('explosion');burst(o.mesh.position.clone().add(new THREE.Vector3(0,1,0)),0xff8c42,28);shake=.38;if(bossHP<=0){finish(true);return}else showToast('BOSS HIT · '+bossHP+' LEFT')}else bump()}else bump()}
+  if(o.z>12){if(o.mesh.parent)o.mesh.parent.remove(o.mesh);objects.splice(i,1)}
+ }
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.t-=dt;p.m.position.addScaledVector(p.v,dt);p.v.y-=6*dt;p.m.material.opacity=Math.max(0,p.t/p.max);p.m.scale.multiplyScalar(1+dt);if(p.t<=0){scene.remove(p.m);particles.splice(i,1)}}
+ for(let i=floats.length-1;i>=0;i--){let f=floats[i];f.t-=dt;f.pos.y+=dt*1.1;if(f.t<=0)floats.splice(i,1)}
+ if(level>3){timer-=dt;if(timer<=0){timer=0;finish(false,'Time’s up. The mayor’s press conference starts in 30 seconds.');return}}
+ if(bossMode&&elapsed>58){finish(false,'The mayor escaped in a suspiciously expensive limousine.');return}
+ camera.position.x=lerp(camera.position.x,heroRoot.position.x*.3,dt*2);camera.position.y=lerp(camera.position.y,5.2+(boosting?.25:0),dt*2);camera.position.z=lerp(camera.position.z,10,dt*2);camera.lookAt(heroRoot.position.x*.22,.8,-9);
+ if(shake>0){camera.position.x+=rnd(-shake,shake);camera.position.y+=rnd(-shake,shake);shake=Math.max(0,shake-dt*1.9)}
+ updateHud();
+}
+function render(){renderer.render(scene,camera)}
+let last=0;
+function frame(ts){requestAnimationFrame(frame);let dt=Math.min(.05,(ts-last)/1000||0);last=ts;Pad.poll();if(!document.hidden&&state==='play')worldStep(dt);render()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pauseGame()});
+function drawFallbacks(){if(!carBody&&!models.hero){carBody=fallbackHero();heroRoot.add(carBody)}if(!platformTemplate){let p=new THREE.Mesh(new THREE.BoxGeometry(5,.28,5),mat(0x887a69));platformTemplate={root:p}}}
+async function boot(){
+ let done=0,total=6;const tick=()=>updateLoad(++done,total);
+ const jobs=[
+  loadModel(urls.character,{height:1.35}).then(v=>{models.hero=v;tick()}),
+  loadModel(urls.platform,{height:1}).then(v=>{models.platform=v;tick()}),
+  loadModel(urls.coin,{height:.85}).then(v=>{models.coin=v;tokenTemplate=v;tick()}),
+  new Promise(resolve=>new THREE.TextureLoader().load(urls.grass,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,24);grassMat.map=t;grassMat.needsUpdate=true;tick();resolve()},undefined,()=>{tick();resolve()})),
+  new Promise(resolve=>new THREE.TextureLoader().load(urls.sky,t=>{t.mapping=THREE.EquirectangularReflectionMapping;scene.background=t;tick();resolve()},undefined,()=>{tick();resolve()})),
+  new Promise(resolve=>new THREE.TextureLoader().load(urls.spark,t=>{sparkTex.image=t.image;sparkTex.needsUpdate=true;tick();resolve()},undefined,()=>{tick();resolve()}))
+ ];
+ await Promise.all(jobs);
+ if(models.hero){heroAnim=models.hero;heroRoot.add(models.hero.root);heroRoot.position.set(0,0,2);heroAnim.play('idle',{any:true})}else{carBody=fallbackHero();heroRoot.add(carBody)}
+ if(models.platform){platformTemplate=models.platform;for(let z=-18;z>-100;z-=24){let p=models.platform.root.clone(true);p.scale.set(2.5,.3,5);p.position.set(0,-.2,z);platformGroup.add(p)}}
+ if(models.coin)tokenTemplate=models.coin;
+ drawFallbacks();
+ $('#load').classList.add('hide');setHome();
+}
+requestAnimationFrame(frame);
+boot();
+</script>
+</body>
+</html>
